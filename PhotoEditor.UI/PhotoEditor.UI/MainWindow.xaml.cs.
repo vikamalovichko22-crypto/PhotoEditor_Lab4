@@ -1,0 +1,248 @@
+using System;
+using System.IO;
+using System.Windows;
+using System.Windows.Media.Imaging;
+using PhotoEditor.Core.Models;
+using PhotoEditor.Core.Services;
+using System.Drawing.Imaging;
+using System.Linq;
+
+namespace PhotoEditor.UI
+{
+   public partial class MainWindow : Window
+   {
+      private PhotoDocument _document;
+      private System.Drawing.Bitmap _currentBitmap;
+
+      public MainWindow()
+      {
+         InitializeComponent();
+         _document = new PhotoDocument { Name = "Мой проект" };
+      }
+
+      private void UpdateImageView()
+      {
+         if (_currentBitmap == null) return;
+
+         using var ms = new MemoryStream();
+         _currentBitmap.Save(ms, ImageFormat.Png);
+         ms.Position = 0;
+
+         var bitmapImage = new BitmapImage();
+         bitmapImage.BeginInit();
+         bitmapImage.StreamSource = ms;
+         bitmapImage.CacheOption = BitmapCacheOption.OnLoad;
+         bitmapImage.EndInit();
+
+         MainImage.Source = bitmapImage;
+         StatusText.Text = $"Размер: {_currentBitmap.Width}x{_currentBitmap.Height}";
+      }
+
+      private void BtnOpen_Click(object sender, RoutedEventArgs e)
+      {
+         var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Изображения|*.png;*.jpg;*.jpeg;*.bmp" };
+         if (dialog.ShowDialog() == true)
+         {
+            try
+            {
+               _currentBitmap = new System.Drawing.Bitmap(dialog.FileName);
+               _document.Layers.Clear();
+               _document.Layers.Add(new Layer("base", _currentBitmap, 0, 0));
+               UpdateImageView();
+            }
+            catch (Exception ex) { MessageBox.Show(ex.Message); }
+         }
+      }
+
+      private void BtnSave_Click(object sender, RoutedEventArgs e)
+      {
+         if (_currentBitmap == null) return;
+         var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "PNG|*.png|JPEG|*.jpg|BMP|*.bmp" };
+
+         if (dialog.ShowDialog() == true)
+         {
+            try
+            {
+               _currentBitmap.Save(dialog.FileName);
+               StatusText.Text = "Файл успешно сохранен!";
+            }
+            catch (Exception ex)
+            {
+               MessageBox.Show("Ошибка при сохранении: " + ex.Message);
+            }
+         }
+      }
+
+      private void BtnCrop_Click(object sender, RoutedEventArgs e)
+      {
+         if (_currentBitmap == null) return;
+         try
+         {
+            var region = new System.Drawing.Rectangle(
+                int.Parse(CropX.Text), int.Parse(CropY.Text),
+                int.Parse(CropW.Text), int.Parse(CropH.Text));
+
+            var processor = new ImageProcessor();
+            _currentBitmap = processor.Crop(_currentBitmap, region);
+            UpdateImageView();
+         }
+         catch (Exception ex) { MessageBox.Show("Ошибка: " + ex.Message); }
+      }
+
+      private void BtnRotate_Click(object sender, RoutedEventArgs e)
+      {
+         if (_currentBitmap == null) return;
+         var processor = new ImageProcessor();
+         _currentBitmap = processor.Rotate(_currentBitmap, 90);
+         UpdateImageView();
+      }
+
+      private void BtnText_Click(object sender, RoutedEventArgs e)
+      {
+         if (_currentBitmap == null) return;
+         try
+         {
+            var renderer = new TextRenderer();
+            var font = new System.Drawing.Font("Arial", 20);
+            var pos = new System.Drawing.Point(int.Parse(TxtX.Text), int.Parse(TxtY.Text));
+
+            _currentBitmap = renderer.AddText(_currentBitmap, TxtText.Text, pos, font, System.Drawing.Color.Red);
+            UpdateImageView();
+         }
+         catch (Exception ex) { MessageBox.Show("Ошибка: " + ex.Message); }
+      }
+
+      private void BtnBrightness_Click(object sender, RoutedEventArgs e)
+      {
+         if (_currentBitmap == null) return;
+         try
+         {
+            float factor = float.Parse(Brightness.Text.Replace('.', ','));
+            var processor = new ImageProcessor();
+            _currentBitmap = processor.ApplyBrightness(_currentBitmap, factor);
+            UpdateImageView();
+         }
+         catch (Exception ex) { MessageBox.Show("Ошибка: " + ex.Message); }
+      }
+
+      private void BtnColorShift_Click(object sender, RoutedEventArgs e)
+      {
+         if (_currentBitmap == null) return;
+         try
+         {
+            float r = float.Parse(ColR.Text.Replace('.', ','));
+            float g = float.Parse(ColG.Text.Replace('.', ','));
+            float b = float.Parse(ColB.Text.Replace('.', ','));
+            var processor = new ImageProcessor();
+            _currentBitmap = processor.ApplyColorShift(_currentBitmap, r, g, b);
+            UpdateImageView();
+         }
+         catch (Exception ex) { MessageBox.Show("Ошибка: " + ex.Message); }
+      }
+
+      private void BtnPixel_Click(object sender, RoutedEventArgs e)
+      {
+         if (_currentBitmap == null) return;
+         try
+         {
+            var editor = new PixelEditor();
+            _currentBitmap = editor.SetPixel(_currentBitmap, int.Parse(PxX.Text), int.Parse(PxY.Text), System.Drawing.Color.Lime);
+            UpdateImageView();
+         }
+         catch (Exception ex) { MessageBox.Show("Ошибка: " + ex.Message); }
+      }
+
+      private void BtnSaveProject_Click(object sender, RoutedEventArgs e)
+      {
+         if (_currentBitmap == null) return;
+         var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "JSON|*.json", FileName = "session.json" };
+         if (dialog.ShowDialog() == true)
+         {
+            try
+            {
+               _document.Layers.Clear();
+               _document.Layers.Add(new Layer("base", _currentBitmap, 0, 0));
+
+               var serializer = new JsonSessionSerializer();
+               serializer.Save(_document, dialog.FileName);
+               StatusText.Text = "Проект сохранен!";
+            }
+            catch (Exception ex) { MessageBox.Show(ex.Message); }
+         }
+      }
+
+      private void BtnLoadProject_Click(object sender, RoutedEventArgs e)
+      {
+         var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "JSON|*.json" };
+         if (dialog.ShowDialog() == true)
+         {
+            try
+            {
+               var serializer = new JsonSessionSerializer();
+               _document = serializer.Load(dialog.FileName);
+
+               if (_document.Layers.Count > 0)
+               {
+                  _currentBitmap = _document.Layers[0].ToBitmap();
+                  UpdateImageView();
+               }
+            }
+            catch (Exception ex) { MessageBox.Show(ex.Message); }
+         }
+      }
+
+      private void BtnSelectCollagePhotos_Click(object sender, RoutedEventArgs e)
+      {
+         var dialog = new Microsoft.Win32.OpenFileDialog
+         {
+            Filter = "Изображения|*.png;*.jpg;*.jpeg;*.bmp",
+            Multiselect = true // Разрешаем выбирать сразу несколько файлов
+         };
+
+         if (dialog.ShowDialog() == true)
+         {
+            // Собираем пути в одну строку, оборачивая каждый в кавычки (на случай пробелов)
+            var paths = dialog.FileNames.Select(f => $"\"{f}\"");
+            CollagePaths.Text = string.Join(" ", paths);
+         }
+      }
+
+      private void BtnCollage_Click(object sender, RoutedEventArgs e)
+      {
+         try
+         {
+            // Разбиваем строку по кавычкам
+            string[] rawPaths = CollagePaths.Text.Split(new[] { '"' }, StringSplitOptions.RemoveEmptyEntries);
+            var paths = new System.Collections.Generic.List<string>();
+
+            foreach (var p in rawPaths)
+            {
+               if (p.Trim() != "") paths.Add(p.Trim());
+            }
+
+            if (paths.Count < 1) throw new Exception("Сначала выберите фотографии для коллажа.");
+
+            var pngBytes = new System.Collections.Generic.List<byte[]>();
+
+            foreach (var path in paths)
+            {
+               using var bmp = new System.Drawing.Bitmap(path);
+               pngBytes.Add(BitmapConverter.ToPngBytes(bmp));
+            }
+
+            int columns = int.Parse(CollageCols.Text);
+
+            var composer = new CollageComposer();
+            byte[] resultBytes = composer.Compose(pngBytes, columns, 300, 300);
+
+            _currentBitmap = BitmapConverter.FromPngBytes(resultBytes);
+            UpdateImageView();
+            StatusText.Text = $"Коллаж создан! Размер: {_currentBitmap.Width}x{_currentBitmap.Height}";
+         }
+         catch (Exception ex)
+         {
+            MessageBox.Show("Ошибка при создании коллажа: " + ex.Message);
+         }
+      }
+   }
+}
