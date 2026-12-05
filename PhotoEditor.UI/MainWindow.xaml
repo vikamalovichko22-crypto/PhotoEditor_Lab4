@@ -1,0 +1,124 @@
+<Window x:Class="PhotoEditor.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Просмотрщик и редактор фотографий" Height="750" Width="1150"
+        WindowStartupLocation="CenterScreen">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="320" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Левая часть: Изображение и статус -->
+        <Grid Grid.Column="0" Background="#2B2B2B">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Image Name="MainImage" Stretch="Uniform" Margin="10"/>
+
+            <Border Grid.Row="1" Background="#1E1E1E" Padding="5">
+                <TextBlock Name="StatusText" Foreground="White" Text="Готово к работе" FontSize="14"/>
+            </Border>
+        </Grid>
+
+        <!-- Правая часть: Инструменты -->
+        <ScrollViewer Grid.Column="1" Background="#252526" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="10">
+
+                <!-- Файл -->
+                <TextBlock Text="Файл" Foreground="White" FontWeight="Bold" Margin="0,0,0,5"/>
+                <Button Name="BtnOpen" Content="Открыть фото" Margin="0,2" Padding="5" Click="BtnOpen_Click"/>
+                <Button Name="BtnSave" Content="Сохранить фото" Margin="0,2" Padding="5" Click="BtnSave_Click"/>
+                <Button Name="BtnSaveProject" Content="Сохранить проект" Margin="0,2" Padding="5" Click="BtnSaveProject_Click"/>
+                <Button Name="BtnLoadProject" Content="Загрузить проект" Margin="0,2" Padding="5" Click="BtnLoadProject_Click"/>
+                <Separator Margin="0,10" Background="#444"/>
+
+                <!-- Обрезка -->
+                <TextBlock Text="Обрезка" Foreground="White" FontWeight="Bold" Margin="0,0,0,5"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,5,0">
+                        <TextBlock Text="X" Foreground="LightGray"/>
+                        <TextBox Name="CropX" Text="0"/>
+                        <TextBlock Text="Ширина" Foreground="LightGray"/>
+                        <TextBox Name="CropW" Text="100"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Y" Foreground="LightGray"/>
+                        <TextBox Name="CropY" Text="0"/>
+                        <TextBlock Text="Высота" Foreground="LightGray"/>
+                        <TextBox Name="CropH" Text="100"/>
+                    </StackPanel>
+                </Grid>
+                <Button Name="BtnCrop" Content="Обрезать" Margin="0,5" Padding="5" Click="BtnCrop_Click"/>
+                <Separator Margin="0,10" Background="#444"/>
+
+                <!-- Текст -->
+                <TextBlock Text="Добавить надпись" Foreground="White" FontWeight="Bold" Margin="0,0,0,5"/>
+                <TextBox Name="TxtText" Text="Привет!"/>
+                <Grid Margin="0,5,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Name="TxtX" Text="50" Margin="0,0,5,0"/>
+                    <TextBox Name="TxtY" Grid.Column="1" Text="50"/>
+                </Grid>
+                <Button Name="BtnText" Content="Добавить текст" Margin="0,5" Padding="5" Click="BtnText_Click"/>
+                <Separator Margin="0,10" Background="#444"/>
+
+                <!-- Фильтры -->
+                <TextBlock Text="Фильтры" Foreground="White" FontWeight="Bold" Margin="0,0,0,5"/>
+                <Button Name="BtnRotate" Content="Повернуть на 90°" Margin="0,2" Padding="5" Click="BtnRotate_Click"/>
+
+                <TextBlock Text="Яркость (например, 1.5)" Foreground="LightGray"/>
+                <TextBox Name="Brightness" Text="1.0"/>
+                <Button Name="BtnBrightness" Content="Применить яркость" Margin="0,5" Padding="5" Click="BtnBrightness_Click"/>
+
+                <TextBlock Text="Цветовые сдвиги (R G B)" Foreground="LightGray" Margin="0,5,0,0"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition/>
+                        <ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Name="ColR" Text="1.0" Margin="0,0,2,0"/>
+                    <TextBox Name="ColG" Grid.Column="1" Text="1.0" Margin="2,0"/>
+                    <TextBox Name="ColB" Grid.Column="2" Text="1.0" Margin="2,0,0,0"/>
+                </Grid>
+                <Button Name="BtnColorShift" Content="Изменить цвета" Margin="0,5" Padding="5" Click="BtnColorShift_Click"/>
+                <Separator Margin="0,10" Background="#444"/>
+
+                <!-- Пиксель -->
+                <TextBlock Text="Изменить пиксель (зеленый)" Foreground="White" FontWeight="Bold" Margin="0,0,0,5"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Name="PxX" Text="10" Margin="0,0,5,0"/>
+                    <TextBox Name="PxY" Grid.Column="1" Text="10"/>
+                </Grid>
+                <Button Name="BtnPixel" Content="Изменить пиксель" Margin="0,5" Padding="5" Click="BtnPixel_Click"/>
+
+                <Separator Margin="0,10" Background="#444"/>
+
+                <!-- Коллаж -->
+                <TextBlock Text="Создать коллаж" Foreground="White" FontWeight="Bold" Margin="0,0,0,5"/>
+                <TextBlock Text="Выбранные фото:" Foreground="LightGray"/>
+                <TextBox Name="CollagePaths" Text="" TextWrapping="Wrap" Margin="0,2" IsReadOnly="True" Background="#333" Foreground="White" Height="50"/>
+                <Button Name="BtnSelectCollagePhotos" Content="Выбрать фото" Margin="0,2" Padding="5" Click="BtnSelectCollagePhotos_Click"/>
+
+                <TextBlock Text="Кол-во столбцов:" Foreground="LightGray" Margin="0,5,0,0"/>
+                <TextBox Name="CollageCols" Text="2" Margin="0,2"/>
+                <Button Name="BtnCollage" Content="Создать коллаж" Margin="0,5" Padding="5" Click="BtnCollage_Click"/>
+
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>
